@@ -15,20 +15,42 @@ export class AmazonCartViewPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
-    this.cartItems = page.locator('[data-item-id]');
-    this.cartItemTitles = page.locator('.sc-list-item h2, [data-name]');
-    this.cartItemCount = page.locator(
-      'span:has-text("item"), span:has-text("Item")'
+    // Primary: getByRole, Fallback: data attributes, Fallback: CSS selector
+    this.cartItems = page.locator('[data-item-id]').or(
+      page.getByRole('listitem')
     );
-    this.cartTotal = page.locator('.sc-subtotal-amount, [data-a-color-price]');
-    this.proceedToCheckoutButton = page.locator(
-      'button:has-text("Proceed to checkout"), button[name="proceedToRetailCheckout"]'
+    
+    this.cartItemTitles = page.locator('.sc-list-item h2, [data-name]').or(
+      page.locator('h2, h3')
     );
-    this.emptyCartMessage = page.locator('text=Your Amazon Basket is empty');
-    this.deleteButtons = page.locator('[aria-label*="Delete"], .sc-action-delete');
-    this.quantitySelectors = page.locator('select[name="quantity"]');
-    this.cartHeader = page.locator('h1, h2:has-text("Shopping Basket")');
-    this.continueShoppingButton = page.locator('button:has-text("Continue shopping")');
+    
+    this.cartItemCount = page.getByText(/item/i, { exact: false }).or(
+      page.locator('span:has-text("item"), span:has-text("Item")')
+    );
+    
+    this.cartTotal = page.locator('.sc-subtotal-amount, [data-a-color-price]').or(
+      page.getByText(/total|subtotal/i, { exact: false })
+    );
+    
+    this.proceedToCheckoutButton = page.getByRole('button', { name: /proceed to checkout|checkout/i }).or(
+      page.locator('button[name="proceedToRetailCheckout"]')
+    );
+    
+    this.emptyCartMessage = page.getByText(/basket is empty|cart is empty/i);
+    
+    this.deleteButtons = page.getByRole('button', { name: /delete|remove/i }).or(
+      page.locator('[aria-label*="Delete"]')
+    ).or(page.locator('.sc-action-delete'));
+    
+    this.quantitySelectors = page.locator('select[name="quantity"]').or(
+      page.getByLabel(/quantity/i)
+    );
+    
+    this.cartHeader = page.getByRole('heading', { name: /cart|basket|shopping/i }).or(
+      page.locator('h1, h2')
+    );
+    
+    this.continueShoppingButton = page.getByRole('button', { name: /continue shopping/i });
   }
 
   async navigateToCart(): Promise<void> {

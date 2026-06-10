@@ -27,4 +27,26 @@ export abstract class BasePage {
   async getActions(): Actions {
     return this.actions;
   }
+
+  /**
+   * Handles the Amazon location alert dialog by clicking "Address is correct" button.
+   * This alert appears when Amazon detects location and asks to confirm delivery address.
+   */
+  async handleLocationAlert(): Promise<void> {
+    try {
+      // Wait for the alert dialog to appear (with a short timeout)
+      const addressCorrectButton = this.page.locator('[role="alertdialog"] button:has-text("Address is correct")').or(
+        this.page.getByRole('button', { name: /Address is correct/i })
+      );
+      
+      // Check if alert is visible
+      if (await addressCorrectButton.isVisible({ timeout: 3000 }).catch(() => false)) {
+        await addressCorrectButton.click();
+        await this.page.waitForTimeout(500); // Wait for dialog to close
+      }
+    } catch (error) {
+      // Alert may not appear in all cases, so we silently continue
+      console.log('Location alert not found or already dismissed');
+    }
+  }
 }

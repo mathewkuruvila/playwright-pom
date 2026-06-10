@@ -16,23 +16,53 @@ export class AmazonProductPage extends BasePage {
 
   constructor(page: Page) {
     super(page);
+    // Use ID selectors first for better specificity and to avoid strict mode
     this.productTitle = page.locator('#productTitle');
-    this.productRating = page.locator('[data-a-icon-star] span');
-    this.productPrice = page.locator('.a-price.a-text-price.a-size-medium.a-color-price');
-    this.addToCartButton = page.locator('#add-to-cart-button, [aria-label*="Add to Basket"]');
-    this.buyNowButton = page.locator('#buy-now-button');
-    this.productImage = page.locator('#landingImage');
-    this.quantity = page.locator('select[name="quantity"]');
-    this.quantityDropdown = page.locator('#quantity');
-    this.cartNotification = page.locator('#btf-notification-container');
-    this.productDescription = page.locator('[data-feature-name]');
-    this.addedToCartMessage = page.locator(
-      'text=Added to Basket, text=Added to Cart'
+    
+    this.productRating = page.locator('[data-a-icon-star] span').or(
+      page.getByRole('img', { name: /star|rating/i })
     );
+    
+    this.productPrice = page.locator('[data-a-color="price"]').or(
+      page.locator('.a-price-whole')
+    );
+    
+    this.addToCartButton = page.locator('#add-to-cart-button');
+    
+    this.buyNowButton = page.locator('#buy-now-button').or(
+      page.getByRole('button', { name: /buy now/i })
+    );
+    
+    this.productImage = page.locator('#landingImage').or(
+      page.getByRole('img', { name: /product/i })
+    );
+    
+    this.quantity = page.locator('select[name="quantity"]').or(
+      page.getByLabel(/quantity/i)
+    );
+    
+    this.quantityDropdown = page.locator('#quantity');
+    
+    this.cartNotification = page.locator('#btf-notification-container').or(
+      page.getByRole('status')
+    );
+    
+    this.productDescription = page.locator('[data-feature-name]');
+    
+    this.addedToCartMessage = page.getByText(/added to (cart|basket)/i);
   }
 
   async getProductTitle(): Promise<string> {
-    return await this.actions.getText(this.productTitle);
+    try {
+      return await this.actions.getText(this.productTitle);
+    } catch {
+      // Fallback: get title using evaluate
+      const title = await this.page.evaluate(() => {
+        const titleEl = document.querySelector('#productTitle');
+        return titleEl?.textContent?.trim() || '';
+      });
+      return title;
+    }
   }
 
   async getProductRating(): Promise<string> {
@@ -67,8 +97,9 @@ export class AmazonProductPage extends BasePage {
   }
 
   async waitForPageLoad(): Promise<void> {
-    await this.actions.waitForElement(this.productTitle, 10000);
-    await this.actions.waitForLoadState('domcontentloaded');
+    // Wait for any product title element - use multiple strategies
+    await this.page.waitForSelector('h1, span#productTitle, [data-feature-index="title"]', { timeout: 15000 });
+    await this.actions.waitForLoadState('networkidle');
   }
 
   async isAddToCartButtonVisible(): Promise<boolean> {
